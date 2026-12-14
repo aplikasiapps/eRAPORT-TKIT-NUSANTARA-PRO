@@ -1709,49 +1709,59 @@
         }
       };
 
+      const clearLocalAuthTokens = () => {
+        try {
+          sessionStorage.removeItem(STORAGE_KEY + '_session');
+          Object.keys(localStorage).forEach((k) => {
+            if (k.startsWith('sb-') && k.endsWith('-auth-token')) {
+              localStorage.removeItem(k);
+            }
+          });
+        } catch {}
+      };
+
+      const finishLogout = (clearCache = false, msg = 'Anda telah keluar dari sistem.', tone = 'info') => {
+        clearLocalAuthTokens();
+        if (clearCache) {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(STORAGE_KEY + '_sync');
+          } catch {}
+          dirtyRef.current = false;
+        }
+        setCurrentUser(null);
+        setActiveMenu('dashboard');
+        window.location.hash = '';
+        showToast(msg, tone);
+        if (supabaseClient) {
+          try {
+            supabaseClient.auth.signOut({ scope: 'local' }).catch(() => {});
+          } catch {}
+        }
+      };
+
       const handleLogout = async () => {
-        let synced = true;
         if (supabaseClient && currentUser?.viaSupabase && dirtyRef.current) {
-          synced = await pushSnapshot(true);
+          const synced = await Promise.race([
+            pushSnapshot(true),
+            new Promise((resolve) => setTimeout(() => resolve(false), 4000)),
+          ]);
           if (!synced) {
             setConfirmDialog({
               title: 'Sinkronisasi Terakhir Gagal',
               message:
                 'Perubahan terbaru gagal dikirim ke server Supabase. Jika keluar sekarang, perubahan tetap disimpan secara lokal di perangkat ini. Tetap keluar?',
               confirmLabel: 'Tetap Keluar',
-              onConfirm: async () => {
-                try { await supabaseClient.auth.signOut(); } catch {}
-                try { sessionStorage.removeItem(STORAGE_KEY + '_session'); } catch {}
-                setCurrentUser(null);
-                setActiveMenu('dashboard');
-                window.location.hash = '';
-                showToast('Anda keluar. Perubahan lokal tetap dipertahankan di perangkat ini.', 'info');
+              onConfirm: () => {
+                finishLogout(false, 'Anda keluar. Perubahan lokal tetap dipertahankan di perangkat ini.', 'info');
               },
             });
             return;
           }
-        }
-        if (supabaseClient) {
-          try {
-            await supabaseClient.auth.signOut();
-          } catch {}
-        }
-        if (currentUser?.viaSupabase && synced) {
-          try {
-            localStorage.removeItem(STORAGE_KEY);
-            localStorage.removeItem(STORAGE_KEY + '_sync');
-            sessionStorage.removeItem(STORAGE_KEY + '_session');
-          } catch {}
-          dirtyRef.current = false;
-          window.location.hash = '';
-          window.location.reload();
+          finishLogout(true);
           return;
         }
-        try { sessionStorage.removeItem(STORAGE_KEY + '_session'); } catch {}
-        setCurrentUser(null);
-        setActiveMenu('dashboard');
-        window.location.hash = '';
-        showToast('Anda telah keluar dari sistem.', 'info');
+        finishLogout(Boolean(currentUser?.viaSupabase));
       };
 
       const handleSchoolImageUpload = async (field, file) => {
