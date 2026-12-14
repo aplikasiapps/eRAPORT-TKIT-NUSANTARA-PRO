@@ -1239,6 +1239,82 @@
       }, [debUrl, debKey]);
       supabaseConfiguredRef.current = Boolean(supabaseClient);
 
+      // Pemulihan sesi otomatis agar tidak perlu login ulang saat refresh / pindah tab
+      useEffect(() => {
+        let cancelled = false;
+
+        const restoreSession = async () => {
+          if (supabaseClient) {
+            try {
+              const { data } = await supabaseClient.auth.getSession();
+              const authUser = data?.session?.user;
+              if (authUser && !cancelled) {
+                const { data: prof } = await supabaseClient
+                  .from('profiles')
+                  .select('*')
+                  .eq('id', authUser.id)
+                  .maybeSingle();
+
+                const role = String(prof?.role || '').toUpperCase();
+                if (['ADMIN', 'GURU', 'ORANG_TUA'].includes(role)) {
+                  setCurrentUser({
+                    id: authUser.id,
+                    name: prof?.full_name || authUser.email,
+                    email: authUser.email,
+                    role,
+                    teacherId: prof?.teacher_id || '',
+                    studentId: prof?.student_id || '',
+                    active: true,
+                    viaSupabase: true,
+                  });
+                  return;
+                }
+              }
+            } catch (e) {
+              console.warn('Gagal memulihkan sesi Supabase:', e);
+            }
+          }
+
+          try {
+            const savedSession = sessionStorage.getItem(STORAGE_KEY + '_session');
+            if (savedSession && !cancelled) {
+              const parsed = JSON.parse(savedSession);
+              if (parsed?.id && parsed?.role) {
+                setCurrentUser(parsed);
+              }
+            }
+          } catch {}
+        };
+
+        restoreSession();
+
+        const { data: authListener } = supabaseClient
+          ? supabaseClient.auth.onAuthStateChange((event) => {
+              if (event === 'SIGNED_OUT') {
+                setCurrentUser(null);
+                try {
+                  sessionStorage.removeItem(STORAGE_KEY + '_session');
+                } catch {}
+              }
+            })
+          : { data: null };
+
+        return () => {
+          cancelled = true;
+          authListener?.subscription?.unsubscribe?.();
+        };
+      }, [supabaseClient]);
+
+      useEffect(() => {
+        try {
+          if (currentUser) {
+            sessionStorage.setItem(STORAGE_KEY + '_session', JSON.stringify(currentUser));
+          } else {
+            sessionStorage.removeItem(STORAGE_KEY + '_session');
+          }
+        } catch {}
+      }, [currentUser]);
+
       // Terapkan data dari server ke state (kata sandi lokal dipertahankan)
       const applyRemote = (d) => {
         markRemoteApply();
@@ -1645,6 +1721,7 @@
               confirmLabel: 'Tetap Keluar',
               onConfirm: async () => {
                 try { await supabaseClient.auth.signOut(); } catch {}
+                try { sessionStorage.removeItem(STORAGE_KEY + '_session'); } catch {}
                 setCurrentUser(null);
                 setActiveMenu('dashboard');
                 window.location.hash = '';
@@ -1663,12 +1740,14 @@
           try {
             localStorage.removeItem(STORAGE_KEY);
             localStorage.removeItem(STORAGE_KEY + '_sync');
+            sessionStorage.removeItem(STORAGE_KEY + '_session');
           } catch {}
           dirtyRef.current = false;
           window.location.hash = '';
           window.location.reload();
           return;
         }
+        try { sessionStorage.removeItem(STORAGE_KEY + '_session'); } catch {}
         setCurrentUser(null);
         setActiveMenu('dashboard');
         window.location.hash = '';
@@ -3776,6 +3855,19 @@
       );
 
       const renderManajemenPengguna = () => {
+        const syncCloudUser = async (payload) => {
+          if (!supabaseClient || !currentUser?.viaSupabase) {
+            return { ok: true, localOnly: true };
+          }
+          const { data, error } = await supabaseClient.functions.invoke('manage-user', {
+            body: payload,
+          });
+          if (error || data?.error) {
+            throw new Error(data?.error || error?.message || 'Gagal menyinkronkan akun ke server Supabase.');
+          }
+          return { ok: true, userId: data?.userId };
+        };
+
         const saveUser = async (e) => {
           e.preventDefault();
           if (!userForm.name.trim() || !userForm.email.trim()) return;
@@ -3798,19 +3890,42 @@
             teacherId: userForm.role === 'GURU' ? userForm.teacherId : '',
             studentId: userForm.role === 'ORANG_TUA' ? userForm.studentId : '',
           };
-          if (userForm.id) {
-            const existing = users.find((u) => u.id === userForm.id);
-            const password = userForm.password ? await hashPassword(userForm.password) : existing?.password;
-            setUsers((prev) => prev.map((u) => (u.id === userForm.id ? { ...u, ...base, password } : u)));
-            addAuditLog(`Memperbarui akun ${base.email}`);
-            showToast('Akun pengguna diperbarui.');
-          } else {
-            const password = await hashPassword(userForm.password);
-            setUsers((prev) => [...prev, { ...base, password, id: `u-${Date.now()}`, active: true }]);
-            addAuditLog(`Membuat akun ${userForm.role}: ${userForm.email}`);
-            showToast('Akun pengguna baru berhasil dibuat.');
+          try {
+            const existing = userForm.id ? users.find((u) => u.id === userForm.id) : null;
+            const syncRes = await syncCloudUser({
+              action: 'upsert',
+              email: base.email,
+              password: userForm.password || '',
+              fullName: base.name.trim(),
+              role: base.role,
+              teacherId: base.teacherId || null,
+              studentId: base.studentId || null,
+              active: existing ? existing.active : true,
+            });
+
+            if (userForm.id) {
+              const password = userForm.password ? await hashPassword(userForm.password) : existing?.password;
+              setUsers((prev) => prev.map((u) => (u.id === userForm.id ? { ...u, ...base, password } : u)));
+              addAuditLog(`Memperbarui akun ${base.email}`);
+              showToast(
+                syncRes.localOnly
+                  ? 'Akun pengguna diperbarui (mode lokal).'
+                  : 'Akun pengguna diperbarui & tersinkron ke Supabase.'
+              );
+            } else {
+              const password = await hashPassword(userForm.password);
+              setUsers((prev) => [...prev, { ...base, password, id: `u-${Date.now()}`, active: true }]);
+              addAuditLog(`Membuat akun ${base.role}: ${userForm.email}`);
+              showToast(
+                syncRes.localOnly
+                  ? 'Akun pengguna baru berhasil dibuat (mode lokal).'
+                  : 'Akun baru berhasil dibuat & aktif untuk login cloud.'
+              );
+            }
+            setUserForm({ id: null, name: '', email: '', password: '', role: 'GURU', teacherId: '', studentId: '' });
+          } catch (err) {
+            showToast(err.message || 'Gagal menyinkronkan akun ke server Supabase.', 'error');
           }
-          setUserForm({ id: null, name: '', email: '', password: '', role: 'GURU', teacherId: '', studentId: '' });
         };
 
         const handleDownloadUserTemplate = () => {
@@ -3911,18 +4026,40 @@
             }
 
             const imported = [];
+            let failedCloud = 0;
             for (const p of pending) {
-              imported.push({
-                id: `u-${Date.now()}-${p.idx}`,
-                name: p.name,
-                email: p.email,
-                password: await hashPassword(p.plain),
-                role: p.role,
-                teacherId: p.teacherId,
-                studentId: p.studentId,
-                active: true,
-              });
+              try {
+                await syncCloudUser({
+                  action: 'upsert',
+                  email: p.email,
+                  password: p.plain,
+                  fullName: p.name,
+                  role: p.role,
+                  teacherId: p.teacherId || null,
+                  studentId: p.studentId || null,
+                  active: true,
+                });
+                imported.push({
+                  id: `u-${Date.now()}-${p.idx}`,
+                  name: p.name,
+                  email: p.email,
+                  password: await hashPassword(p.plain),
+                  role: p.role,
+                  teacherId: p.teacherId,
+                  studentId: p.studentId,
+                  active: true,
+                });
+              } catch (syncErr) {
+                failedCloud += 1;
+                console.warn(`Gagal sinkronisasi akun ${p.email}:`, syncErr);
+              }
             }
+
+            if (imported.length === 0) {
+              showToast('Gagal menyinkronkan akun ke Supabase Auth. Pastikan Edge Function manage-user sudah aktif.', 'error');
+              return;
+            }
+
             const unlinked = imported.filter((u) => (u.role === 'GURU' && !u.teacherId) || (u.role === 'ORANG_TUA' && !u.studentId)).length;
 
             setUsers((prev) => [...prev, ...imported]);
@@ -3937,10 +4074,11 @@
             const notes = [
               skippedDuplicates ? `${skippedDuplicates} email duplikat dilewati` : '',
               skippedAdmin ? `${skippedAdmin} baris ADMIN dilewati (buat manual)` : '',
+              failedCloud ? `${failedCloud} akun gagal disinkronkan ke server` : '',
               unlinked ? `${unlinked} akun belum tertaut ke guru/murid, tautkan lewat Edit` : '',
               credentials.length ? `${credentials.length} kata sandi acak dibuat dan diunduh sebagai file` : '',
             ].filter(Boolean);
-            showToast(`${imported.length} akun pengguna berhasil ditambahkan!${notes.length ? ` (${notes.join('; ')})` : ''}`, unlinked ? 'info' : 'success');
+            showToast(`${imported.length} akun pengguna berhasil ditambahkan!${notes.length ? ` (${notes.join('; ')})` : ''}`, unlinked || failedCloud ? 'info' : 'success');
           } catch (err) {
             showToast(err.message || 'Gagal mengimpor akun pengguna.', 'error');
           }
@@ -3950,7 +4088,14 @@
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="space-y-4 h-fit">
               <form onSubmit={saveUser} className="bg-white rounded-2xl border border-emerald-100 shadow-sm p-6 space-y-3">
-                <h3 className="font-bold text-slate-900">{userForm.id ? 'Edit Akun' : 'Buat Akun Guru / Orang Tua'}</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-bold text-slate-900">{userForm.id ? 'Edit Akun' : 'Buat Akun Guru / Orang Tua'}</h3>
+                  {currentUser?.viaSupabase && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Auto-Sync Cloud
+                    </span>
+                  )}
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Role (Hanya 3 Role)</label>
                   <select value={userForm.role} onChange={(e) => setUserForm({ ...userForm, role: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
@@ -3965,7 +4110,7 @@
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Email Login</label>
-                  <input type="email" required value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                  <input type="email" required disabled={Boolean(userForm.id)} value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm disabled:bg-slate-50 disabled:text-slate-500" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Kata Sandi</label>
@@ -3989,9 +4134,20 @@
                     </select>
                   </div>
                 )}
-                <button type="submit" className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold">
-                  {userForm.id ? 'Update Akun' : 'Buat Akun'}
-                </button>
+                <div className="flex gap-2">
+                  <button type="submit" className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold">
+                    {userForm.id ? 'Update Akun' : 'Buat Akun'}
+                  </button>
+                  {userForm.id && (
+                    <button
+                      type="button"
+                      onClick={() => setUserForm({ id: null, name: '', email: '', password: '', role: 'GURU', teacherId: '', studentId: '' })}
+                      className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold"
+                    >
+                      Batal
+                    </button>
+                  )}
+                </div>
               </form>
 
               <div className="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-5 space-y-3">
@@ -4055,10 +4211,16 @@
                       <td className="px-5 py-3 text-right space-x-2">
                         {u.id !== currentUser.id && (
                           <button
-                            onClick={() => {
-                              setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, active: !x.active } : x)));
-                              addAuditLog(`${u.active ? 'Menonaktifkan' : 'Mengaktifkan'} akun ${u.email}`);
-                              showToast(`Akun ${u.email} ${u.active ? 'dinonaktifkan' : 'diaktifkan'}.`);
+                            onClick={async () => {
+                              try {
+                                const nextActive = !u.active;
+                                await syncCloudUser({ action: 'toggle_active', email: u.email, active: nextActive });
+                                setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, active: nextActive } : x)));
+                                addAuditLog(`${u.active ? 'Menonaktifkan' : 'Mengaktifkan'} akun ${u.email}`);
+                                showToast(`Akun ${u.email} ${u.active ? 'dinonaktifkan' : 'diaktifkan'}.`);
+                              } catch (err) {
+                                showToast(err.message || 'Gagal mengubah status akun di Supabase.', 'error');
+                              }
                             }}
                             className={`text-xs font-semibold hover:underline ${u.active ? 'text-amber-600' : 'text-emerald-600'}`}
                           >
@@ -4072,10 +4234,15 @@
                               setConfirmDialog({
                                 title: 'Hapus Akun?',
                                 message: `Yakin menghapus akun ${u.email}?`,
-                                onConfirm: () => {
-                                  setUsers((prev) => prev.filter((x) => x.id !== u.id));
-                                  addAuditLog(`Menghapus akun ${u.email}`);
-                                  showToast('Akun dihapus.');
+                                onConfirm: async () => {
+                                  try {
+                                    await syncCloudUser({ action: 'delete', email: u.email });
+                                    setUsers((prev) => prev.filter((x) => x.id !== u.id));
+                                    addAuditLog(`Menghapus akun ${u.email}`);
+                                    showToast('Akun dihapus dari aplikasi & Supabase.');
+                                  } catch (err) {
+                                    showToast(err.message || 'Gagal menghapus akun di Supabase.', 'error');
+                                  }
                                 },
                               })
                             }
