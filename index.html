@@ -929,7 +929,7 @@
                         <div className="bg-emerald-700 text-white px-4 py-2 text-xs font-bold uppercase tracking-wide">
                           {key}. {aspectConfig[key]}
                         </div>
-                        <div className="p-4 text-xs leading-relaxed text-slate-800 whitespace-pre-line">
+                        <div className="p-4 text-xs leading-relaxed text-slate-800 whitespace-pre-line text-justify">
                           {aspect.narrative || <span className="italic text-slate-400">Belum ada narasi penilaian.</span>}
                           {renderPhotoGrid(aspect.photos)}
                         </div>
@@ -948,7 +948,7 @@
                   <div className="p-4 space-y-3 text-xs">
                     <div>
                       <p className="font-bold text-emerald-900">1. Apa yang sudah berkembang pada diri anak saya?</p>
-                      <p className="mt-1 text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-100 min-h-[42px] whitespace-pre-line">
+                      <p className="mt-1 text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-100 min-h-[42px] whitespace-pre-line text-justify">
                         {report.parentReflection?.q1 || '-'}
                       </p>
                     </div>
@@ -971,7 +971,7 @@
                   <div className="bg-emerald-700 text-white px-4 py-2 text-xs font-bold uppercase tracking-wide">
                     Informasi Mengenai Perkembangan Anak
                   </div>
-                  <div className="p-4 text-xs leading-relaxed text-slate-800 whitespace-pre-line min-h-[70px]">
+                  <div className="p-4 text-xs leading-relaxed text-slate-800 whitespace-pre-line text-justify min-h-[70px]">
                     {report.childDevelopmentNote || '-'}
                   </div>
                 </div>
