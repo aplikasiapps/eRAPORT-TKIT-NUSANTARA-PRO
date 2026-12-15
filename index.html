@@ -1941,18 +1941,18 @@
                     E-Raport Digital Pendidikan Anak Usia Dini
                   </h2>
                   <p className="text-emerald-50/90 text-sm leading-relaxed">
-                    Sistem informasi penilaian & laporan capaian belajar ananda berbasis Kurikulum Merdeka. Praktis, akurat, dan terintegrasi untuk mendukung tumbuh kembang generasi Qur'ani.
+                    Kelola penilaian narasi 4 aspek Kurikulum Merdeka PAUD, dokumentasi foto kegiatan, refleksi orang tua, kehadiran, hingga cetak rapor PDF A4 secara aman dan terintegrasi.
                   </p>
                 </div>
 
                 <div className="mt-8 space-y-2.5 text-xs text-emerald-50">
                   <div className="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
                     <Icon name="ShieldCheck" className="w-4 h-4 shrink-0 text-emerald-200" />
-                    <span>Memwujudkan Generasi Rabbani Yang Berakhlak Mulia, Cerdas, Mandiri, dan Cinta Al-Quran Sejak Usia Dini</span>
+                    <span>Isolasi data per peran (Admin, Guru Kelas, Orang Tua/Wali)</span>
                   </div>
                   <div className="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
-                    <Icon name="Globe" className="w-4 h-4 shrink-0 text-emerald-200" />
-                    <span>kunjungi Website Resmi Kami : www.tkitnusantara.sch.id</span>
+                    <Icon name="Printer" className="w-4 h-4 shrink-0 text-emerald-200" />
+                    <span>Format cetak PDF A4 presisi dengan kop surat otomatis</span>
                   </div>
                 </div>
               </div>
@@ -3865,17 +3865,78 @@
       );
 
       const renderManajemenPengguna = () => {
+        const fallbackSignUpCloudUser = async (payload) => {
+          if (payload.action !== 'upsert') {
+            return { ok: true, localOnly: true, note: 'Perubahan diterapkan secara lokal (Edge Function manage-user belum aktif).' };
+          }
+          if (!payload.password || payload.password.length < 6) {
+            return { ok: true, localOnly: true, note: 'Perubahan metadata disimpan secara lokal.' };
+          }
+          const url = (debUrl || '').trim();
+          const key = (debKey || '').trim();
+          const tempClient = window.supabase.createClient(url, key, {
+            auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          });
+          const { data, error } = await tempClient.auth.signUp({
+            email: payload.email,
+            password: payload.password,
+            options: {
+              data: {
+                full_name: payload.fullName,
+                role: payload.role,
+              },
+            },
+          });
+          if (error) {
+            if (String(error.message || '').toLowerCase().includes('already registered')) {
+              return { ok: true, localOnly: true, note: 'Email sudah terdaftar di Supabase Auth; profil lokal diperbarui.' };
+            }
+            throw new Error(error.message || 'Gagal mendaftarkan akun ke Supabase Auth.');
+          }
+          const newUserId = data?.user?.id;
+          if (newUserId) {
+            await supabaseClient.from('profiles').upsert({
+              id: newUserId,
+              full_name: payload.fullName,
+              role: payload.role,
+              teacher_id: payload.teacherId || null,
+              student_id: payload.studentId || null,
+            });
+          }
+          return { ok: true, userId: newUserId, fallbackUsed: true };
+        };
+
         const syncCloudUser = async (payload) => {
           if (!supabaseClient || !currentUser?.viaSupabase) {
             return { ok: true, localOnly: true };
           }
-          const { data, error } = await supabaseClient.functions.invoke('manage-user', {
-            body: payload,
-          });
-          if (error || data?.error) {
-            throw new Error(data?.error || error?.message || 'Gagal menyinkronkan akun ke server Supabase.');
+          try {
+            const { data, error } = await supabaseClient.functions.invoke('manage-user', {
+              body: payload,
+            });
+            if (error) {
+              const errMsg = String(error.message || '');
+              if (
+                errMsg.includes('Failed to send a request to the Edge Function') ||
+                errMsg.includes('404') ||
+                errMsg.includes('FunctionsFetchError') ||
+                errMsg.includes('Relay Error')
+              ) {
+                return await fallbackSignUpCloudUser(payload);
+              }
+              throw new Error(errMsg);
+            }
+            if (data?.error) {
+              throw new Error(data.error);
+            }
+            return { ok: true, userId: data?.userId };
+          } catch (err) {
+            const msg = String(err?.message || '');
+            if (msg.includes('Failed to send a request to the Edge Function') || msg.includes('Failed to fetch')) {
+              return await fallbackSignUpCloudUser(payload);
+            }
+            throw err;
           }
-          return { ok: true, userId: data?.userId };
         };
 
         const saveUser = async (e) => {
