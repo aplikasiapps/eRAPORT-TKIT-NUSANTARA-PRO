@@ -408,6 +408,75 @@
     const getDefaultPrintPlace = (sch) =>
       String(sch?.city || '').replace(/^(Kabupaten|Kab\.|Kota)\s+/i, '').trim() || 'Bogor';
 
+    const calculateAgeFromTTL = (ttlStr, refDateStr) => {
+      if (!ttlStr) return '-';
+      const str = String(ttlStr).trim();
+      const monthsMap = {
+        januari: 0, jan: 0,
+        februari: 1, feb: 1, pebruari: 1,
+        maret: 2, mar: 2,
+        april: 3, apr: 3,
+        mei: 4, may: 4,
+        juni: 5, jun: 5,
+        juli: 6, jul: 6,
+        agustus: 7, agu: 7, agt: 7, aug: 7,
+        september: 8, sep: 8, sept: 8,
+        oktober: 9, okt: 9, oct: 9,
+        november: 10, nov: 10, nopember: 10,
+        desember: 11, des: 11, dec: 11,
+      };
+      let birthDate = null;
+      const textMatch = str.match(/(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})/);
+      if (textMatch) {
+        const day = parseInt(textMatch[1], 10);
+        const mIdx = monthsMap[textMatch[2].toLowerCase()];
+        const year = parseInt(textMatch[3], 10);
+        if (mIdx !== undefined && !isNaN(day) && !isNaN(year)) {
+          birthDate = new Date(year, mIdx, day);
+        }
+      }
+      if (!birthDate) {
+        const numMatch = str.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+        if (numMatch) {
+          birthDate = new Date(parseInt(numMatch[3], 10), parseInt(numMatch[2], 10) - 1, parseInt(numMatch[1], 10));
+        }
+      }
+      if (!birthDate || isNaN(birthDate.getTime())) return '-';
+
+      let refDate = new Date();
+      if (refDateStr) {
+        const rMatch = String(refDateStr).match(/(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})/);
+        if (rMatch) {
+          const rmIdx = monthsMap[rMatch[2].toLowerCase()];
+          if (rmIdx !== undefined) {
+            const parsedRef = new Date(parseInt(rMatch[3], 10), rmIdx, parseInt(rMatch[1], 10));
+            if (!isNaN(parsedRef.getTime())) refDate = parsedRef;
+          }
+        }
+      }
+
+      let years = refDate.getFullYear() - birthDate.getFullYear();
+      let months = refDate.getMonth() - birthDate.getMonth();
+      if (refDate.getDate() < birthDate.getDate()) {
+        months -= 1;
+      }
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+      if (years < 0) return '-';
+      return months > 0 ? `${years} Tahun ${months} Bulan` : `${years} Tahun`;
+    };
+
+    const formatPhysicalMetric = (val, unit, status) => {
+      const cleanVal = String(val ?? '').trim();
+      const cleanStatus = String(status ?? '').trim();
+      if (!cleanVal) return '-';
+      const hasUnit = new RegExp(`\\b${unit}\\b`, 'i').test(cleanVal);
+      const base = hasUnit ? cleanVal : `${cleanVal} ${unit}`;
+      return cleanStatus ? `${base} - ${cleanStatus}` : base;
+    };
+
     // Kata sandi akun lokal: SHA-256 + salt acak (bukan pengganti Supabase Auth).
     const toHex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
     const sha256Hex = async (text) => toHex(await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
@@ -554,6 +623,10 @@
         kabupatenKota: 'Kabupaten Bogor',
         provinsi: 'Jawa Barat',
         kodePos: '16913',
+        tinggiBadan: '112',
+        statusTinggiBadan: 'Normal',
+        beratBadan: '19',
+        statusBeratBadan: 'Normal',
         fotoUrl: createSvgAvatar('AH', '#d1fae5', '#065f46'),
       },
       {
@@ -581,6 +654,10 @@
         kabupatenKota: 'Kabupaten Bogor',
         provinsi: 'Jawa Barat',
         kodePos: '16914',
+        tinggiBadan: '110',
+        statusTinggiBadan: 'Normal',
+        beratBadan: '18.5',
+        statusBeratBadan: 'Normal',
         fotoUrl: createSvgAvatar('MR', '#e0f2fe', '#0369a1'),
       },
       {
@@ -608,6 +685,10 @@
         kabupatenKota: 'Kabupaten Bogor',
         provinsi: 'Jawa Barat',
         kodePos: '16914',
+        tinggiBadan: '118',
+        statusTinggiBadan: 'Normal',
+        beratBadan: '21',
+        statusBeratBadan: 'Normal',
         fotoUrl: createSvgAvatar('ZA', '#fef3c7', '#92400e'),
       },
     ];
@@ -914,11 +995,15 @@
                   LAPORAN HASIL BELAJAR PESERTA DIDIK
                 </h3>
 
-                <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs bg-emerald-50/60 border border-emerald-200 rounded-lg p-3.5 mb-5">
-                  <div className="flex"><span className="w-28 text-slate-600">Nama Anak</span><span className="font-bold">: {student.namaAnak}</span></div>
-                  <div className="flex"><span className="w-28 text-slate-600">Kelas / Fase</span><span className="font-bold">: {classInfo?.name} / {classInfo?.phase || 'Fondasi'}</span></div>
-                  <div className="flex"><span className="w-28 text-slate-600">NISN / NIS</span><span className="font-semibold">: {student.nisn || '-'}</span></div>
-                  <div className="flex"><span className="w-28 text-slate-600">Semester / TA</span><span className="font-semibold">: {academicYear?.semester} / {academicYear?.year}</span></div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs bg-emerald-50/60 border border-emerald-200 rounded-lg p-3.5 mb-5">
+                  <div className="flex"><span className="w-28 shrink-0 text-slate-600">Nama Anak</span><span className="font-bold">: {student.namaAnak}</span></div>
+                  <div className="flex"><span className="w-28 shrink-0 text-slate-600">Kelas / Fase</span><span className="font-bold">: {classInfo?.name || '-'} / {classInfo?.phase || 'Fondasi'}</span></div>
+                  <div className="flex"><span className="w-28 shrink-0 text-slate-600">NISN / NIS</span><span className="font-semibold">: {student.nisn || '-'}</span></div>
+                  <div className="flex"><span className="w-28 shrink-0 text-slate-600">Semester / TA</span><span className="font-semibold">: {academicYear?.semester} / {academicYear?.year}</span></div>
+                  <div className="flex"><span className="w-28 shrink-0 text-slate-600">Umur</span><span className="font-semibold">: {calculateAgeFromTTL(student.tempatTanggalLahir, report.printDate)}</span></div>
+                  <div className="flex"><span className="w-28 shrink-0 text-slate-600">Tinggi Badan</span><span className="font-semibold">: {formatPhysicalMetric(student.tinggiBadan, 'cm', student.statusTinggiBadan)}</span></div>
+                  <div className="flex"><span className="w-28 shrink-0 text-slate-600">Kelas</span><span className="font-semibold">: {classInfo?.name || '-'}</span></div>
+                  <div className="flex"><span className="w-28 shrink-0 text-slate-600">Berat Badan</span><span className="font-semibold">: {formatPhysicalMetric(student.beratBadan, 'Kg', student.statusBeratBadan)}</span></div>
                 </div>
 
                 <div className="space-y-5">
@@ -954,13 +1039,13 @@
                     </div>
                     <div>
                       <p className="font-bold text-emerald-900">2. Apa saja yang masih perlu dikembangkan pada diri anak saya?</p>
-                      <p className="mt-1 text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-100 min-h-[42px] whitespace-pre-line">
+                      <p className="mt-1 text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-100 min-h-[42px] whitespace-pre-line text-justify">
                         {report.parentReflection?.q2 || '-'}
                       </p>
                     </div>
                     <div>
                       <p className="font-bold text-emerald-900">3. Langkah-langkah apa yang dapat saya lakukan untuk membantu anak saya mengembangkan hal tersebut?</p>
-                      <p className="mt-1 text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-100 min-h-[42px] whitespace-pre-line">
+                      <p className="mt-1 text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-100 min-h-[42px] whitespace-pre-line text-justify">
                         {report.parentReflection?.q3 || '-'}
                       </p>
                     </div>
@@ -1941,18 +2026,18 @@
                     E-Raport Digital Pendidikan Anak Usia Dini
                   </h2>
                   <p className="text-emerald-50/90 text-sm leading-relaxed">
-                    Sistem informasi penilaian & laporan capaian belajar ananda berbasis Kurikulum Merdeka. Praktis, akurat, dan terintegrasi untuk mendukung tumbuh kembang generasi Qur'ani di Taman Kanak-kanak Islam Terpadu (TKIT) Nusantara.
+                    Kelola penilaian narasi 4 aspek Kurikulum Merdeka PAUD, dokumentasi foto kegiatan, refleksi orang tua, kehadiran, hingga cetak rapor PDF A4 secara aman dan terintegrasi.
                   </p>
                 </div>
 
                 <div className="mt-8 space-y-2.5 text-xs text-emerald-50">
                   <div className="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
                     <Icon name="ShieldCheck" className="w-4 h-4 shrink-0 text-emerald-200" />
-                    <span>VISI TKIT NUSANTARA : Mewujudkan Generasi Rabbani Yang Berakhlak Mulia, Cerdas, Mandiri, dan Cinta Al-Quran Sejak Usia Dini</span>
+                    <span>Isolasi data per peran (Admin, Guru Kelas, Orang Tua/Wali)</span>
                   </div>
                   <div className="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
-                    <Icon name="Globe" className="w-4 h-4 shrink-0 text-emerald-200" />
-                    <span>Kunjungi Website Resmi  Kami : www.tkitnusantara.sch.id</span>
+                    <Icon name="Printer" className="w-4 h-4 shrink-0 text-emerald-200" />
+                    <span>Format cetak PDF A4 presisi dengan kop surat otomatis</span>
                   </div>
                 </div>
               </div>
@@ -2743,6 +2828,7 @@
             tempatTanggalLahir: '', agama: 'Islam', anakKe: '', namaAyah: '', namaIbu: '',
             namaWali: '-', noHpOrtu: '', pekerjaanAyah: '', pekerjaanIbu: '', pekerjaanWali: '-',
             alamatOrtu: '', jalanDesa: '', kecamatan: '', kabupatenKota: '', provinsi: '', kodePos: '',
+            tinggiBadan: '', statusTinggiBadan: 'Normal', beratBadan: '', statusBeratBadan: 'Normal',
             fotoUrl: '',
           });
         };
@@ -2799,6 +2885,10 @@
             '19. Kabupaten / Kota',
             '20. Provinsi',
             '21. Kode Pos',
+            '22. Tinggi Badan (cm)',
+            '23. Status Tinggi Badan',
+            '24. Berat Badan (Kg)',
+            '25. Status Berat Badan',
           ];
           const defaultClassName = visibleClasses[0]?.name || 'Kelas A (Al-Fatih)';
           const sampleRows = [
@@ -2825,6 +2915,10 @@
               'Kabupaten Bogor',
               'Jawa Barat',
               '16913',
+              '115',
+              'Normal',
+              '20',
+              'Normal',
             ],
           ];
           const ext = downloadSpreadsheetTemplate('Template_Data_Murid_TKIT_Nusantara', headers, sampleRows);
@@ -2899,6 +2993,10 @@
                 kabupatenKota: getNormalizedCell(row, ['19kabupatenkota', 'kabupatenkota', 'kabupaten', 'kota']),
                 provinsi: getNormalizedCell(row, ['20provinsi', 'provinsi']),
                 kodePos: getNormalizedCell(row, ['21kodepos', 'kodepos']),
+                tinggiBadan: getNormalizedCell(row, ['22tinggibadancm', 'tinggibadancm', 'tinggibadan', 'tb']),
+                statusTinggiBadan: getNormalizedCell(row, ['23statustinggibadan', 'statustinggibadan', 'statustb']) || 'Normal',
+                beratBadan: getNormalizedCell(row, ['24beratbadankg', 'beratbadankg', 'beratbadan', 'bb']),
+                statusBeratBadan: getNormalizedCell(row, ['25statusberatbadan', 'statusberatbadan', 'statusbb']) || 'Normal',
                 fotoUrl: createSvgAvatar(namaAnak.slice(0, 2).toUpperCase()),
               });
             });
@@ -2997,6 +3095,10 @@
                   ['kabupatenKota', '19. Kabupaten / Kota', false],
                   ['provinsi', '20. Provinsi', false],
                   ['kodePos', '21. Kode Pos', false],
+                  ['tinggiBadan', '22. Tinggi Badan (cm, misal: 115)', false],
+                  ['statusTinggiBadan', '23. Status Tinggi Badan (misal: Normal)', false],
+                  ['beratBadan', '24. Berat Badan (Kg, misal: 20)', false],
+                  ['statusBeratBadan', '25. Status Berat Badan (misal: Normal)', false],
                 ].map(([field, label, req]) => (
                   <div key={field}>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">{label}</label>
