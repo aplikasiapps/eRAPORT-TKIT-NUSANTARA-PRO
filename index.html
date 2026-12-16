@@ -1162,6 +1162,10 @@
       const [studentSearch, setStudentSearch] = useState('');
       const [studentClassFilter, setStudentClassFilter] = useState('ALL');
       const [studentYearFilter, setStudentYearFilter] = useState('ALL');
+      const [dashClassFilter, setDashClassFilter] = useState('ALL');
+      const [dashStatusFilter, setDashStatusFilter] = useState('ALL');
+      const [dashPage, setDashPage] = useState(1);
+      const DASH_PAGE_SIZE = 10;
       const [editingStudent, setEditingStudent] = useState(null);
       const [previewStudentModal, setPreviewStudentModal] = useState(null);
 
@@ -2026,18 +2030,18 @@
                     E-Raport Digital Pendidikan Anak Usia Dini
                   </h2>
                   <p className="text-emerald-50/90 text-sm leading-relaxed">
-                    Sistem informasi penilaian & laporan capaian belajar ananda berbasis Kurikulum Merdeka. Praktis, akurat, dan terintegrasi untuk mendukung tumbuh kembang generasi Qur'ani di Taman Kanak-kanak Islam Terpadu (TKIT) Nusantara.
+                    Kelola penilaian narasi 4 aspek Kurikulum Merdeka PAUD, dokumentasi foto kegiatan, refleksi orang tua, kehadiran, hingga cetak rapor PDF A4 secara aman dan terintegrasi.
                   </p>
                 </div>
 
                 <div className="mt-8 space-y-2.5 text-xs text-emerald-50">
                   <div className="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
                     <Icon name="ShieldCheck" className="w-4 h-4 shrink-0 text-emerald-200" />
-                    <span>Mewujudkan Generasi Rabbani Yang Berakhlak Mulia, Cerdas, Mandiri, dan Cinta Al-Quran Sejak Usia Dinia</span>
+                    <span>Isolasi data per peran (Admin, Guru Kelas, Orang Tua/Wali)</span>
                   </div>
                   <div className="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
-                    <Icon name="Globe" className="w-4 h-4 shrink-0 text-emerald-200" />
-                    <span>Developer : Abdul Kodir Jaelani - 085717508765</span>
+                    <Icon name="Printer" className="w-4 h-4 shrink-0 text-emerald-200" />
+                    <span>Format cetak PDF A4 presisi dengan kop surat otomatis</span>
                   </div>
                 </div>
               </div>
@@ -2237,76 +2241,172 @@
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-bold text-slate-900">Progres Kelengkapan Rapor Peserta Didik</h3>
-                  <p className="text-xs text-slate-500">Pantau kelengkapan 4 aspek penilaian, foto dokumentasi, refleksi orang tua, dan finalisasi.</p>
-                </div>
-                <button onClick={() => navigateTo('penilaian')} className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl">
-                  Mulai Penilaian →
-                </button>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-emerald-50/70 text-emerald-900 text-xs uppercase">
-                    <tr>
-                      <th className="px-5 py-3 text-left">Murid</th>
-                      <th className="px-4 py-3 text-left">Kelas</th>
-                      <th className="px-4 py-3 text-center">Penilaian (4 Aspek)</th>
-                      <th className="px-4 py-3 text-center">Foto</th>
-                      <th className="px-4 py-3 text-center">Refleksi Ortu</th>
-                      <th className="px-4 py-3 text-center">Status Rapor</th>
-                      <th className="px-5 py-3 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {visibleStudents.map((st) => {
-                      const rep = getOrInitReport(st.id);
-                      const cls = classes.find((c) => c.id === st.classId);
-                      const filledAspects = ['A', 'B', 'C', 'D'].filter((k) => rep.assessments?.[k]?.narrative?.trim()).length;
-                      const totalPhotos = ['A', 'B', 'C', 'D'].reduce((s, k) => s + (rep.assessments?.[k]?.photos?.length || 0), 0);
-                      const hasReflection = Boolean(rep.parentReflection?.q1?.trim());
-                      return (
-                        <tr key={st.id} className="hover:bg-slate-50/80">
-                          <td className="px-5 py-3 font-semibold text-slate-800">{st.namaAnak}</td>
-                          <td className="px-4 py-3 text-slate-600 text-xs">{cls?.name || '-'}</td>
-                          <td className="px-4 py-3 text-center">
-                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${filledAspects === 4 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                              {filledAspects} / 4
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-center text-xs font-semibold text-slate-700">{totalPhotos} foto</td>
-                          <td className="px-4 py-3 text-center text-xs">
-                            {hasReflection ? <span className="text-emerald-700 font-semibold">Sudah</span> : <span className="text-slate-400">Belum</span>}
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            {rep.status === 'finalized' ? (
-                              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Final / Publik</span>
-                            ) : rep.status === 'review' ? (
-                              <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Menunggu Finalisasi</span>
-                            ) : (
-                              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">Draft</span>
-                            )}
-                          </td>
-                          <td className="px-5 py-3 text-right">
-                            <button
-                              onClick={() => {
-                                setPrintStudentId(st.id);
-                                navigateTo('cetak-rapor');
-                              }}
-                              className="text-emerald-700 hover:text-emerald-900 text-xs font-bold"
-                            >
-                              Buka Rapor
-                            </button>
-                          </td>
+            {(() => {
+              const filteredDashStudents = visibleStudents.filter((st) => {
+                const rep = getOrInitReport(st.id);
+                const matchClass = dashClassFilter === 'ALL' || st.classId === dashClassFilter;
+                const matchStatus = dashStatusFilter === 'ALL' || rep.status === dashStatusFilter;
+                return matchClass && matchStatus;
+              });
+
+              const totalDashPages = Math.max(1, Math.ceil(filteredDashStudents.length / DASH_PAGE_SIZE));
+              const safeDashPage = Math.min(dashPage, totalDashPages);
+              const startIdx = (safeDashPage - 1) * DASH_PAGE_SIZE;
+              const paginatedDashStudents = filteredDashStudents.slice(startIdx, startIdx + DASH_PAGE_SIZE);
+
+              return (
+                <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                  <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-slate-900">Progres Kelengkapan Rapor Peserta Didik</h3>
+                      <p className="text-xs text-slate-500">Pantau kelengkapan 4 aspek penilaian, foto dokumentasi, refleksi orang tua, dan finalisasi.</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={dashClassFilter}
+                        onChange={(e) => {
+                          setDashClassFilter(e.target.value);
+                          setDashPage(1);
+                        }}
+                        className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:border-emerald-500 outline-none"
+                      >
+                        <option value="ALL">Semua Kelas</option>
+                        {visibleClasses.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+
+                      <select
+                        value={dashStatusFilter}
+                        onChange={(e) => {
+                          setDashStatusFilter(e.target.value);
+                          setDashPage(1);
+                        }}
+                        className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:border-emerald-500 outline-none"
+                      >
+                        <option value="ALL">Semua Status Rapor</option>
+                        <option value="draft">Draft</option>
+                        <option value="review">Menunggu Finalisasi</option>
+                        <option value="finalized">Final / Publik</option>
+                      </select>
+
+                      <button onClick={() => navigateTo('penilaian')} className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl">
+                        Mulai Penilaian →
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-emerald-50/70 text-emerald-900 text-xs uppercase">
+                        <tr>
+                          <th className="px-5 py-3 text-left">Murid</th>
+                          <th className="px-4 py-3 text-left">Kelas</th>
+                          <th className="px-4 py-3 text-center">Penilaian (4 Aspek)</th>
+                          <th className="px-4 py-3 text-center">Foto</th>
+                          <th className="px-4 py-3 text-center">Refleksi Ortu</th>
+                          <th className="px-4 py-3 text-center">Status Rapor</th>
+                          <th className="px-5 py-3 text-right">Aksi</th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {paginatedDashStudents.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} className="px-5 py-8 text-center text-xs text-slate-400">
+                              Tidak ada peserta didik yang sesuai dengan filter kelas / status rapor yang dipilih.
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedDashStudents.map((st) => {
+                            const rep = getOrInitReport(st.id);
+                            const cls = classes.find((c) => c.id === st.classId);
+                            const filledAspects = ['A', 'B', 'C', 'D'].filter((k) => rep.assessments?.[k]?.narrative?.trim()).length;
+                            const totalPhotos = ['A', 'B', 'C', 'D'].reduce((s, k) => s + (rep.assessments?.[k]?.photos?.length || 0), 0);
+                            const hasReflection = Boolean(rep.parentReflection?.q1?.trim());
+                            return (
+                              <tr key={st.id} className="hover:bg-slate-50/80">
+                                <td className="px-5 py-3 font-semibold text-slate-800">{st.namaAnak}</td>
+                                <td className="px-4 py-3 text-slate-600 text-xs">{cls?.name || '-'}</td>
+                                <td className="px-4 py-3 text-center">
+                                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${filledAspects === 4 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                                    {filledAspects} / 4
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3 text-center text-xs font-semibold text-slate-700">{totalPhotos} foto</td>
+                                <td className="px-4 py-3 text-center text-xs">
+                                  {hasReflection ? <span className="text-emerald-700 font-semibold">Sudah</span> : <span className="text-slate-400">Belum</span>}
+                                </td>
+                                <td className="px-4 py-3 text-center">
+                                  {rep.status === 'finalized' ? (
+                                    <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Final / Publik</span>
+                                  ) : rep.status === 'review' ? (
+                                    <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Menunggu Finalisasi</span>
+                                  ) : (
+                                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">Draft</span>
+                                  )}
+                                </td>
+                                <td className="px-5 py-3 text-right">
+                                  <button
+                                    onClick={() => {
+                                      setPrintStudentId(st.id);
+                                      navigateTo('cetak-rapor');
+                                    }}
+                                    className="text-emerald-700 hover:text-emerald-900 text-xs font-bold"
+                                  >
+                                    Buka Rapor
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {filteredDashStudents.length > 0 && (
+                    <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <span className="text-slate-500">
+                        Menampilkan <b className="text-slate-700">{startIdx + 1}</b>–<b className="text-slate-700">{Math.min(startIdx + DASH_PAGE_SIZE, filteredDashStudents.length)}</b> dari <b className="text-slate-700">{filteredDashStudents.length}</b> murid
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setDashPage((p) => Math.max(1, p - 1))}
+                          disabled={safeDashPage === 1}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 font-semibold hover:bg-emerald-50 disabled:opacity-40 disabled:pointer-events-none"
+                        >
+                          ← Sebelumnya
+                        </button>
+                        {Array.from({ length: totalDashPages }, (_, i) => i + 1).map((pageNum) => (
+                          <button
+                            key={pageNum}
+                            type="button"
+                            onClick={() => setDashPage(pageNum)}
+                            className={`w-8 h-8 rounded-lg font-bold transition ${
+                              safeDashPage === pageNum
+                                ? 'bg-emerald-600 text-white shadow-sm'
+                                : 'bg-white border border-slate-200 text-slate-600 hover:bg-emerald-50'
+                            }`}
+                          >
+                            {pageNum}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setDashPage((p) => Math.min(totalDashPages, p + 1))}
+                          disabled={safeDashPage === totalDashPages}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 font-semibold hover:bg-emerald-50 disabled:opacity-40 disabled:pointer-events-none"
+                        >
+                          Berikutnya →
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         );
       };
