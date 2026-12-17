@@ -218,7 +218,7 @@
       </svg>`
     )}`;
 
-    const optimizeImageFile = (file, maxDimension = 1200, quality = 0.82, keepPng = false) => {
+    const optimizeImageFile = (file, maxDimension = 700, quality = 0.65, keepPng = false, maxKb = 100) => {
       return new Promise((resolve, reject) => {
         try {
           const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -226,8 +226,8 @@
             reject(new Error('Format gambar harus JPG, JPEG, PNG, atau WebP.'));
             return;
           }
-          if (file.size > 10 * 1024 * 1024) {
-            reject(new Error('Ukuran gambar maksimal 10 MB.'));
+          if (file.size > 15 * 1024 * 1024) {
+            reject(new Error('Ukuran gambar maksimal 15 MB.'));
             return;
           }
           const reader = new FileReader();
@@ -246,18 +246,45 @@
                   height = maxDimension;
                 }
               }
+
               const canvas = document.createElement('canvas');
-              canvas.width = width;
-              canvas.height = height;
               const ctx = canvas.getContext('2d');
               const asPng = keepPng && file.type === 'image/png';
-              if (!asPng) {
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, width, height);
-              }
-              ctx.drawImage(img, 0, 0, width, height);
               const outputMime = asPng ? 'image/png' : 'image/jpeg';
-              resolve(canvas.toDataURL(outputMime, quality));
+
+              const compress = (w, h, q) => {
+                canvas.width = w;
+                canvas.height = h;
+                if (!asPng) {
+                  ctx.fillStyle = '#ffffff';
+                  ctx.fillRect(0, 0, w, h);
+                }
+                ctx.drawImage(img, 0, 0, w, h);
+                return canvas.toDataURL(outputMime, q);
+              };
+
+              // Estimasi ukuran file dalam KB dari string base64
+              const getKb = (dataUrl) => Math.round((dataUrl.length * 3) / 4 / 1024);
+
+              let currentQ = quality;
+              let currentW = width;
+              let currentH = height;
+              let result = compress(currentW, currentH, currentQ);
+
+              // Kompres otomatis bertahap hingga <= maxKb (sekitar 100 KB)
+              let tries = 0;
+              while (getKb(result) > maxKb && tries < 8) {
+                tries++;
+                if (outputMime === 'image/jpeg' && currentQ > 0.35) {
+                  currentQ -= 0.1;
+                } else {
+                  currentW = Math.round(currentW * 0.8);
+                  currentH = Math.round(currentH * 0.8);
+                }
+                result = compress(currentW, currentH, currentQ);
+              }
+
+              resolve(result);
             };
             img.src = e.target.result;
           };
@@ -267,7 +294,7 @@
         }
       });
     };
-
+    
     // =========================================================================
     // UTILITAS TEMPLATE & UPLOAD MASSAL (EXCEL .XLSX / .CSV)
     // =========================================================================
@@ -1881,7 +1908,7 @@
         try {
           const newPhotos = [];
           for (let i = 0; i < files.length; i++) {
-            const optimizedUrl = await optimizeImageFile(files[i], 1000, 0.72);
+            const optimizedUrl = await optimizeImageFile(files[i], 700, 0.65, false, 100);
             newPhotos.push({
               id: `ph-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
               url: optimizedUrl,
@@ -3141,7 +3168,7 @@
                         const f = e.target.files?.[0];
                         if (f) {
                           try {
-                            const url = await optimizeImageFile(f, 600, 0.8);
+                            const url = await optimizeImageFile(f, 400, 0.65, false, 80);
                             setEditingStudent({ ...editingStudent, fotoUrl: url });
                           } catch (err) {
                             showToast(err.message, 'error');
