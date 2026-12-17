@@ -218,82 +218,7 @@
       </svg>`
     )}`;
 
-    const optimizeImageFile = (file, maxDimension = 700, quality = 0.65, keepPng = false, maxKb = 100) => {
-      return new Promise((resolve, reject) => {
-        try {
-          const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-          if (!validTypes.includes(file.type)) {
-            reject(new Error('Format gambar harus JPG, JPEG, PNG, atau WebP.'));
-            return;
-          }
-          if (file.size > 15 * 1024 * 1024) {
-            reject(new Error('Ukuran gambar maksimal 15 MB.'));
-            return;
-          }
-          const reader = new FileReader();
-          reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
-          reader.onload = (e) => {
-            const img = new window.Image();
-            img.onerror = () => reject(new Error('Browser tidak dapat memproses file ini.'));
-            img.onload = () => {
-              let { width, height } = img;
-              if (width > maxDimension || height > maxDimension) {
-                if (width > height) {
-                  height = Math.round((height * maxDimension) / width);
-                  width = maxDimension;
-                } else {
-                  width = Math.round((width * maxDimension) / height);
-                  height = maxDimension;
-                }
-              }
-
-              const canvas = document.createElement('canvas');
-              const ctx = canvas.getContext('2d');
-              const asPng = keepPng && file.type === 'image/png';
-              const outputMime = asPng ? 'image/png' : 'image/jpeg';
-
-              const compress = (w, h, q) => {
-                canvas.width = w;
-                canvas.height = h;
-                if (!asPng) {
-                  ctx.fillStyle = '#ffffff';
-                  ctx.fillRect(0, 0, w, h);
-                }
-                ctx.drawImage(img, 0, 0, w, h);
-                return canvas.toDataURL(outputMime, q);
-              };
-
-              // Estimasi ukuran file dalam KB dari string base64
-              const getKb = (dataUrl) => Math.round((dataUrl.length * 3) / 4 / 1024);
-
-              let currentQ = quality;
-              let currentW = width;
-              let currentH = height;
-              let result = compress(currentW, currentH, currentQ);
-
-              // Kompres otomatis bertahap hingga <= maxKb (sekitar 100 KB)
-              let tries = 0;
-              while (getKb(result) > maxKb && tries < 8) {
-                tries++;
-                if (outputMime === 'image/jpeg' && currentQ > 0.35) {
-                  currentQ -= 0.1;
-                } else {
-                  currentW = Math.round(currentW * 0.8);
-                  currentH = Math.round(currentH * 0.8);
-                }
-                result = compress(currentW, currentH, currentQ);
-              }
-
-              resolve(result);
-            };
-            img.src = e.target.result;
-          };
-          reader.readAsDataURL(file);
-        } catch (err) {
-          reject(err);
-        }
-      });
-    };
+    const optimizeImageFile = (file, maxDimension = 1200, quality = 0.82, keepPng = false) => {
       return new Promise((resolve, reject) => {
         try {
           const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -1956,7 +1881,7 @@
         try {
           const newPhotos = [];
           for (let i = 0; i < files.length; i++) {
-            const optimizedUrl = await optimizeImageFile(files[i], 700, 0.65, false, 100);
+            const optimizedUrl = await optimizeImageFile(files[i], 1000, 0.72);
             newPhotos.push({
               id: `ph-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
               url: optimizedUrl,
@@ -2105,18 +2030,18 @@
                     E-Raport Digital Pendidikan Anak Usia Dini
                   </h2>
                   <p className="text-emerald-50/90 text-sm leading-relaxed">
-                    Sistem informasi penilaian & laporan capaian belajar ananda berbasis Kurikulum Merdeka. Praktis, akurat, dan terintegrasi untuk mendukung tumbuh kembang generasi Qur'ani.
+                    Kelola penilaian narasi 4 aspek Kurikulum Merdeka PAUD, dokumentasi foto kegiatan, refleksi orang tua, kehadiran, hingga cetak rapor PDF A4 secara aman dan terintegrasi.
                   </p>
                 </div>
 
                 <div className="mt-8 space-y-2.5 text-xs text-emerald-50">
                   <div className="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
                     <Icon name="ShieldCheck" className="w-4 h-4 shrink-0 text-emerald-200" />
-                    <span>Mewujudkan Generasi Rabbani Yang Berakhlak Mulia, Cerdas, Mandiri, dan Cinta Al-Quran Sejak Usia Dinia</span>
+                    <span>Isolasi data per peran (Admin, Guru Kelas, Orang Tua/Wali)</span>
                   </div>
                   <div className="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
                     <Icon name="Printer" className="w-4 h-4 shrink-0 text-emerald-200" />
-                    <span>Developer : @akj-085717508765</span>
+                    <span>Format cetak PDF A4 presisi dengan kop surat otomatis</span>
                   </div>
                 </div>
               </div>
@@ -3216,7 +3141,7 @@
                         const f = e.target.files?.[0];
                         if (f) {
                           try {
-                            const url = await optimizeImageFile(f, 400, 0.65, false, 80);
+                            const url = await optimizeImageFile(f, 600, 0.8);
                             setEditingStudent({ ...editingStudent, fotoUrl: url });
                           } catch (err) {
                             showToast(err.message, 'error');
@@ -3422,7 +3347,7 @@
         const locked = rep.status === 'finalized';
 
         const aspectHints = {
-		  A: 'Mengenal agama & Tuhan, ajaran agama, ibadah, doa, perilaku baik, menghormati guru/teman, berbagi, menjaga lingkungan.',
+          A: 'Mengenal agama & Tuhan, ajaran agama, ibadah, doa, perilaku baik, menghormati guru/teman, berbagi, menjaga lingkungan.',
           B: 'Identitas diri, kepercayaan diri, kemandirian, adaptasi, pengelolaan emosi, interaksi sosial, kedisiplinan, tanggung jawab, motorik kasar & halus.',
           C: 'Mengenal huruf, berbahasa, membaca permulaan, angka, berhitung sederhana, bentuk & pola, pemecahan masalah, sains, teknologi, seni.',
           D: 'Kegiatan projek, kerja sama, gotong royong, kreativitas, kemandirian, kepedulian lingkungan, partisipasi anak, hasil projek.',
