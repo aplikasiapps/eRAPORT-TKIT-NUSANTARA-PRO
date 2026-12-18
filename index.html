@@ -202,7 +202,7 @@
         <circle cx="300" cy="175" r="78" fill="#ffffff" opacity="0.65"/>
         <text x="300" y="198" font-size="68" text-anchor="middle">${safeEmoji}</text>
         <text x="300" y="315" font-family="sans-serif" font-size="22" font-weight="700" fill="#1e293b" text-anchor="middle">${safeTitle}</text>
-        <text x="300" y="348" font-family="sans-serif" font-size="14" fill="#475569" text-anchor="middle">Dokumentasi Kegiatan TKIT Nusantara</text>
+        <text x="300" y="348" font-family="sans-serif" font-size="14" fill="#475569" text-anchor="middle">Dokumentasi Kegiatan TKIT Al-Khoeriyah</text>
       </svg>`;
       return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     };
@@ -214,7 +214,7 @@
         <path d="M100 38 L145 72 L130 140 L70 140 L55 72 Z" fill="#ecfdf5" opacity="0.95"/>
         <circle cx="100" cy="88" r="18" fill="#059669"/>
         <path d="M76 130 C76 112, 124 112, 124 130" stroke="#059669" stroke-width="8" fill="none" stroke-linecap="round"/>
-        <text x="100" y="172" font-family="sans-serif" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">TKIT NUSANTARA</text>
+        <text x="100" y="172" font-family="sans-serif" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">TKIT AL-KHOERIYAH</text>
       </svg>`
     )}`;
 
@@ -577,19 +577,19 @@
     // DATA AWAL
     // =========================================================================
     const INITIAL_SCHOOL = {
-      foundationName: 'YAYASAN PENDIDIKAN ISLAM TERPADU NUSANTARA',
-      schoolName: 'TKIT NUSANTARA',
-      address: 'Jl. Melati Indah No. 18, Perumahan Griya Asri',
-      rtRw: '003 / 007',
-      village: 'Sukamaju',
-      district: 'Cibinong',
+      foundationName: 'YAYASAN BUMI PADJAJARAN INDONESIA',
+      schoolName: 'TKIT AL-KHOERIYAH',
+      address: 'Jl. Transyogi Kp. Kukun 1',
+      rtRw: '013 / 004',
+      village: 'Tegalpanjang',
+      district: 'Cariu',
       city: 'Kabupaten Bogor',
       province: 'Jawa Barat',
-      postalCode: '16913',
+      postalCode: '16840',
       operationalPermitNo: '421.1/1048-Disdik/2023',
-      email: 'info@tkitnusantara.sch.id',
-      phone: '(021) 8790-4512',
-      principalName: 'Hj. Siti Aminah, S.Pd.I., M.Pd.',
+      email: 'tknusantara2022@gmail.com',
+      phone: '0857-1095-1429',
+      principalName: 'Uneh Nurlela, SE',
       logoUrl: DEFAULT_LOGO_SVG,
       letterheadUrl: '',
     };
@@ -607,8 +607,8 @@
     ];
 
     const INITIAL_TEACHERS = [
-      { id: 't-1', nip: '198904122015012001', name: 'Ustadzah Rahmawati, S.Pd.', email: 'rahmawati@tkitnusantara.sch.id', phone: '0812-8890-1122', position: 'Guru Kelas A' },
-      { id: 't-2', nip: '199208252018032004', name: 'Ustadzah Nurul Hidayah, S.Pd.AUD', email: 'nurul@tkitnusantara.sch.id', phone: '0813-7741-5509', position: 'Guru Kelas B' },
+      { id: 't-1', nip: '198904122015012001', name: 'Ustadzah Rahmawati, S.Pd.', email: 'rahmawati@tkitalkhoeriyah.sch.id', phone: '0812-8890-1122', position: 'Guru Kelas A' },
+      { id: 't-2', nip: '199208252018032004', name: 'Ustadzah Nurul Hidayah, S.Pd.AUD', email: 'nurul@tkitalkhoeriyah.sch.id', phone: '0813-7741-5509', position: 'Guru Kelas B' },
     ];
 
     const INITIAL_CLASSES = [
@@ -617,9 +617,9 @@
     ];
 
     const INITIAL_USERS = [
-      { id: 'u-admin', name: 'Administrator TKIT', email: 'admin@tkitnusantara.sch.id', password: '123', role: 'ADMIN', active: true },
-      { id: 'u-guru1', name: 'Ustadzah Rahmawati, S.Pd.', email: 'guru.a@tkitnusantara.sch.id', password: '123', role: 'GURU', teacherId: 't-1', active: true },
-      { id: 'u-guru2', name: 'Ustadzah Nurul Hidayah, S.Pd.AUD', email: 'guru.b@tkitnusantara.sch.id', password: '123', role: 'GURU', teacherId: 't-2', active: true },
+      { id: 'u-admin', name: 'Administrator TKIT', email: 'admin@tkitalkhoeriyah.sch.id', password: '123', role: 'ADMIN', active: true },
+      { id: 'u-guru1', name: 'Ustadzah Rahmawati, S.Pd.', email: 'guru.a@tkitalkhoeriyah.sch.id', password: '123', role: 'GURU', teacherId: 't-1', active: true },
+      { id: 'u-guru2', name: 'Ustadzah Nurul Hidayah, S.Pd.AUD', email: 'guru.b@tkitalkhoeriyah.sch.id', password: '123', role: 'GURU', teacherId: 't-2', active: true },
       { id: 'u-ortu1', name: 'Bpk. Ahmad Fauzi (Wali Aisyah)', email: 'ortu.aisyah@gmail.com', password: '123', role: 'ORANG_TUA', studentId: 's-1', active: true },
       { id: 'u-ortu2', name: 'Ibu Dewi Lestari (Wali Rafif)', email: 'ortu.rafif@gmail.com', password: '123', role: 'ORANG_TUA', studentId: 's-2', active: true },
     ];
@@ -2057,7 +2057,7 @@
                     E-Raport Digital Pendidikan Anak Usia Dini
                   </h2>
                   <p className="text-emerald-50/90 text-sm leading-relaxed">
-                    Sistem informasi penilaian & laporan capaian belajar ananda berbasis Kurikulum Merdeka. Praktis, akurat, dan terintegrasi untuk mendukung tumbuh kembang generasi Qur'ani di TK Islam Terpadu (TKIT) Nusantara.
+                    Sistem informasi penilaian & laporan capaian belajar ananda berbasis Kurikulum Merdeka. Praktis, akurat, dan terintegrasi untuk mendukung tumbuh kembang generasi Qur'ani di TK Islam Terpadu (TKIT) Al-Khoeriyah.
                   </p>
                 </div>
 
@@ -2068,7 +2068,7 @@
                   </div>
                   <div className="flex items-center gap-2.5 bg-white/10 rounded-xl px-3.5 py-2.5">
                     <Icon name="Globe" className="w-4 h-4 shrink-0 text-emerald-200" />
-                    <span>Developer: @AKJ-08571750</span>
+                    <span>Developer: @akj-085717508765</span>
                   </div>
                 </div>
               </div>
@@ -2674,8 +2674,8 @@
         const handleDownloadTeacherTemplate = () => {
           const headers = ['Nama Lengkap & Gelar', 'NIP / NUPTK', 'Jabatan', 'Email', 'No. HP'];
           const sampleRows = [
-            ['Ustadzah Khadijah, S.Pd.', '199005142019022003', 'Guru Kelas A', 'khadijah@tkitnusantara.sch.id', '0812-1111-2222'],
-            ['Ustadz Salman Al-Farisi, S.Pd.I', '198811022017011005', 'Guru Kelas B', 'salman@tkitnusantara.sch.id', '0813-3333-4444'],
+            ['Ustadzah Khadijah, S.Pd.', '199005142019022003', 'Guru Kelas A', 'khadijah@tkitalkhoeriyah.sch.id', '0812-1111-2222'],
+            ['Ustadz Salman Al-Farisi, S.Pd.I', '198811022017011005', 'Guru Kelas B', 'salman@tkitalkhoeriyah.sch.id', '0813-3333-4444'],
           ];
           const ext = downloadSpreadsheetTemplate('Template_Data_Guru_TKIT_Nusantara', headers, sampleRows);
           showToast(`Template Data Guru (.${ext}) berhasil diunduh.`);
@@ -3048,7 +3048,7 @@
               'Normal',
             ],
           ];
-          const ext = downloadSpreadsheetTemplate('Template_Data_Murid_TKIT_Nusantara', headers, sampleRows);
+          const ext = downloadSpreadsheetTemplate('Template_Data_Murid_TKIT_Al-Khoeriyah', headers, sampleRows);
           showToast(`Template Data Murid (.${ext}) berhasil diunduh.`);
         };
 
@@ -3380,6 +3380,139 @@
           D: 'Kegiatan projek, kerja sama, gotong royong, kreativitas, kemandirian, kepedulian lingkungan, partisipasi anak, hasil projek.',
         };
 
+        const handleDownloadAssessmentTemplate = () => {
+          const headers = [
+            'NISN / NIS',
+            'Nama Anak',
+            'Kelas',
+            'Aspek A',
+            'Aspek B',
+            'Aspek C',
+            'Aspek D',
+            'Informasi Mengenai Perkembangan Anak',
+          ];
+          const sampleRows = visibleStudents.map((st) => {
+            const stRep = getOrInitReport(st.id);
+            const clsName = classes.find((c) => c.id === st.classId)?.name || '';
+            return [
+              st.nisn || '',
+              st.namaAnak || '',
+              clsName,
+              stRep.assessments?.A?.narrative || '',
+              stRep.assessments?.B?.narrative || '',
+              stRep.assessments?.C?.narrative || '',
+              stRep.assessments?.D?.narrative || '',
+              stRep.childDevelopmentNote || '',
+            ];
+          });
+          const ext = downloadSpreadsheetTemplate(
+            `Template_Penilaian_Murid_${(activeAcademicYear?.year || '').replace('/', '-')}_${activeAcademicYear?.semester || ''}`,
+            headers,
+            sampleRows
+          );
+          showToast(`Template Penilaian Murid (.${ext}) berhasil diunduh.`);
+        };
+
+        const handleBulkUploadAssessments = async (file) => {
+          if (!file) return;
+          try {
+            const rows = await parseSpreadsheetFile(file);
+            if (!rows || rows.length === 0) {
+              showToast('File template kosong atau format tidak sesuai.', 'error');
+              return;
+            }
+
+            const updates = {};
+            let updatedCount = 0;
+            let skippedLocked = 0;
+            let notFound = 0;
+
+            rows.forEach((row) => {
+              const nisnInput = getNormalizedCell(row, ['nisnnis', 'nisn', 'nis']);
+              const namaInput = getNormalizedCell(row, ['namaanak', 'namamurid', 'nama', 'namalengkap']);
+              if (!nisnInput && !namaInput) return;
+
+              const matchedStudent =
+                (nisnInput && matchUnique(visibleStudents, nisnInput, [(s) => s.nisn])) ||
+                matchUnique(visibleStudents, namaInput, [(s) => s.namaAnak]);
+
+              if (!matchedStudent) {
+                notFound += 1;
+                return;
+              }
+
+              const existingRep = getOrInitReport(matchedStudent.id);
+              if (existingRep.status === 'finalized') {
+                skippedLocked += 1;
+                return;
+              }
+
+              const aspekA = getNormalizedCell(row, ['aspeka', 'a', 'nilaiagamadanbudipekerti']);
+              const aspekB = getNormalizedCell(row, ['aspekb', 'b', 'jatidiri']);
+              const aspekC = getNormalizedCell(row, ['aspekc', 'c', 'dasardasarliterasimatematikasainsrekayasateknologidanseni']);
+              const aspekD = getNormalizedCell(row, ['aspekd', 'd', 'projekpenguatanprofilpelajarpancasila']);
+              const devNote = getNormalizedCell(row, [
+                'informasimengenaiperkembangananak',
+                'informasiperkembangananak',
+                'perkembangananak',
+                'catatanperkembangan',
+              ]);
+
+              if (!aspekA && !aspekB && !aspekC && !aspekD && !devNote) return;
+
+              const key = getReportKey(matchedStudent.id);
+              updates[key] = {
+                ...existingRep,
+                assessments: {
+                  ...existingRep.assessments,
+                  A: {
+                    ...(existingRep.assessments?.A || { narrative: '', photos: [] }),
+                    narrative: aspekA !== '' ? aspekA : existingRep.assessments?.A?.narrative || '',
+                  },
+                  B: {
+                    ...(existingRep.assessments?.B || { narrative: '', photos: [] }),
+                    narrative: aspekB !== '' ? aspekB : existingRep.assessments?.B?.narrative || '',
+                  },
+                  C: {
+                    ...(existingRep.assessments?.C || { narrative: '', photos: [] }),
+                    narrative: aspekC !== '' ? aspekC : existingRep.assessments?.C?.narrative || '',
+                  },
+                  D: {
+                    ...(existingRep.assessments?.D || { narrative: '', photos: [] }),
+                    narrative: aspekD !== '' ? aspekD : existingRep.assessments?.D?.narrative || '',
+                  },
+                },
+                childDevelopmentNote: devNote !== '' ? devNote : existingRep.childDevelopmentNote || '',
+              };
+              updatedCount += 1;
+            });
+
+            const notes = [
+              skippedLocked ? `${skippedLocked} rapor terkunci (final) dilewati` : '',
+              notFound ? `${notFound} baris murid tidak ditemukan/ambigu` : '',
+            ].filter(Boolean);
+
+            if (updatedCount === 0) {
+              showToast(
+                notes.length
+                  ? `Tidak ada penilaian yang diperbarui: ${notes.join('; ')}.`
+                  : 'Tidak ada data penilaian baru yang valid ditemukan pada file.',
+                'error'
+              );
+              return;
+            }
+
+            setReports((prev) => ({ ...prev, ...updates }));
+            addAuditLog(`Mengimpor penilaian massal untuk ${updatedCount} murid`);
+            showToast(
+              `Berhasil memperbarui penilaian ${updatedCount} murid!${notes.length ? ` (${notes.join('; ')})` : ''}`,
+              notes.length ? 'info' : 'success'
+            );
+          } catch (err) {
+            showToast(err.message || 'Gagal mengimpor file penilaian.', 'error');
+          }
+        };
+
         return (
           <div className="space-y-5">
             <div className="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
@@ -3428,6 +3561,36 @@
                 >
                   <Icon name="Eye" className="w-3.5 h-3.5" /> Preview Rapor
                 </button>
+              </div>
+            </div>
+
+            <div className="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="font-bold text-emerald-950 text-sm">Download Template & Upload Massal Penilaian</h4>
+                <p className="text-xs text-emerald-800 mt-0.5">
+                  Isi narasi Aspek A, B, C, D, dan Informasi Mengenai Perkembangan Anak sekaligus untuk semua murid. Foto dokumentasi tetap aman.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadAssessmentTemplate}
+                  className="px-3.5 py-2 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                >
+                  <Icon name="Download" className="w-3.5 h-3.5" /> Download Template Penilaian
+                </button>
+                <label className="cursor-pointer px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+                  <Icon name="Upload" className="w-3.5 h-3.5" /> Upload Massal Penilaian (.xlsx / .csv)
+                  <input
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    className="hidden"
+                    onChange={(e) => {
+                      handleBulkUploadAssessments(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
               </div>
             </div>
 
@@ -4240,7 +4403,7 @@
             [
               'GURU',
               teachers[0]?.name || 'Ustadzah Rahmawati, S.Pd.',
-              'guru.baru@tkitnusantara.sch.id',
+              'guru.baru@tkitalkhoeriyah.sch.id',
               '',
               teachers[0]?.name || 'Ustadzah Rahmawati, S.Pd.',
             ],
@@ -4252,7 +4415,7 @@
               students[0]?.namaAnak || 'Aisyah Humaira Fauzi',
             ],
           ];
-          const ext = downloadSpreadsheetTemplate('Template_Akun_Guru_OrangTua_TKIT_Nusantara', headers, sampleRows);
+          const ext = downloadSpreadsheetTemplate('Template_Akun_Guru_OrangTua_TKIT_Al-Khoeriyah', headers, sampleRows);
           showToast(`Template Akun Guru & Orang Tua (.${ext}) berhasil diunduh.`);
         };
 
